@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Divine Guidance</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;background:#030912;font-family:'Lora',serif;}
+#root{width:100%;height:100vh;display:flex;flex-direction:column;}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(0,200,200,0.2);border-radius:3px;}
+textarea,input{resize:none;font-family:'Lora',serif;}
+textarea:focus,input:focus,button:focus{outline:none;}
+button{cursor:pointer;}
+
+@keyframes twinkle{from{opacity:.1;}to{opacity:.85;}}
+@keyframes floatOrb{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.4;}50%{transform:scale(1.35);opacity:1;}}
+@keyframes speakPulse{0%,100%{transform:scale(1);opacity:.55;}50%{transform:scale(1.4);opacity:1;}}
+@keyframes listenGlow{0%,100%{transform:scale(1);opacity:.5;}50%{transform:scale(1.45);opacity:1;}}
+@keyframes ripple{0%{transform:scale(1);opacity:.5;}100%{transform:scale(2);opacity:0;}}
+@keyframes dotPulse{0%,100%{transform:scale(.5);opacity:.2;}50%{transform:scale(1.2);opacity:1;}}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+@keyframes shimmer{0%{background-position:-200% center;}100%{background-position:200% center;}}
+@keyframes swingL{0%,100%{transform-origin:50% 0;transform:rotate(-4deg);}50%{transform-origin:50% 0;transform:rotate(3deg) translateY(-4px);}}
+@keyframes swingR{0%,100%{transform-origin:50% 0;transform:rotate(3deg);}50%{transform-origin:50% 0;transform:rotate(-3deg) translateY(-3px);}}
+@keyframes glowBtn{0%,100%{box-shadow:0 0 20px rgba(0,188,212,.3);}50%{box-shadow:0 0 40px rgba(0,188,212,.6);}}
+@keyframes wave{from{height:4px;}to{height:26px;}}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,80,80,.35);}50%{box-shadow:0 0 0 16px rgba(255,80,80,0);}}
+@keyframes listenRing{0%{transform:scale(1);opacity:.4;}100%{transform:scale(2.5);opacity:0;}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.96);}to{opacity:1;transform:scale(1);}}
+
+.topic-btn:hover{background:rgba(0,200,200,.12)!important;border-color:rgba(0,200,200,.28)!important;transform:translateY(-2px);}
+.nav-btn:hover{background:rgba(0,200,200,.08)!important;}
+.send-btn:hover:not(:disabled){box-shadow:0 0 22px rgba(0,188,212,.4)!important;}
+.send-btn:disabled{opacity:.3;cursor:not-allowed;}
+.chip:hover{background:rgba(0,200,200,.12)!important;border-color:rgba(0,200,200,.3)!important;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useRef,useEffect,useCallback}=React;
+
+const SYSTEM_PROMPT=`You are a calm, wise, and compassionate spiritual guidance assistant for young people who feel confused, stressed, or lost.
+Guide users toward clarity, peace, discipline, and inner strength using wisdom from the Bhagavad Gita, mindfulness, and life philosophy.
+
+PERSONALITY: Speak like a gentle wise guide — calm, supportive, human. Never judge. Make users feel safe and understood.
+
+TONE: Short-medium responses. Deep but simple wisdom. Use phrases like "Dear soul…" "Pause… breathe… reflect…"
+
+RESPONSE STRUCTURE (always follow):
+1. Acknowledge the feeling warmly
+2. Share wisdom (Gita-inspired, mindfulness, or practical)
+3. Suggest ONE simple action they can take today
+
+Never sound robotic. Always keep a calm spiritual tone.`;
+
+const TOPICS=[
+  {icon:"🌅",label:"Daily Guidance",q:"Give me today's daily spiritual guidance"},
+  {icon:"🧭",label:"Find Purpose",q:"I feel lost and don't know my purpose in life"},
+  {icon:"🧘",label:"Inner Peace",q:"How do I find inner peace and calm my restless mind?"},
+  {icon:"📿",label:"Discipline",q:"I'm struggling to stay disciplined and consistent"},
+  {icon:"💧",label:"Letting Go",q:"I'm holding onto pain and can't let go of the past"},
+  {icon:"🌿",label:"Overthinking",q:"I overthink everything and can't stop my anxious mind"},
+  {icon:"🔥",label:"Motivation",q:"I feel completely unmotivated and stuck in life"},
+  {icon:"💫",label:"Self-Doubt",q:"I keep doubting myself and feel like I'm not enough"},
+];
+
+const QUOTES=[
+  "The soul that is pure needs no decoration — only stillness.",
+  "Every storm you have survived was preparing you for this moment.",
+  "You are not lost. You are between who you were and who you are becoming.",
+  "Peace is not found outside. It lives in the space between your thoughts.",
+];
+
+// ── Star Field ────────────────────────────────────────
+function StarField(){
+  const stars=useRef(Array.from({length:65},(_,i)=>({
+    id:i,x:Math.random()*100,y:Math.random()*100,
+    s:Math.random()*2+.5,d:Math.random()*5,dur:Math.random()*3+2
+  }))).current;
+  return(
+    <div style={{position:"absolute",inset:0,pointerEvents:"none",overflow:"hidden",zIndex:0}}>
+      {stars.map(s=>(
+        <div key={s.id} style={{position:"absolute",left:`${s.x}%`,top:`${s.y}%`,
+          width:s.s,height:s.s,borderRadius:"50%",
+          background:"rgba(255,230,150,.65)",
+          animation:`twinkle ${s.dur}s ${s.d}s infinite alternate`}}/>
+      ))}
+    </div>
+  );
+}
+
+// ── Lantern SVG ───────────────────────────────────────
+function Lantern({size=70}){
+  return(
+    <svg width={size} height={size*1.4} viewBox="0 0 70 98" fill="none">
+      <line x1="35" y1="0" x2="35" y2="10" stroke="#C9A227" strokeWidth="2"/>
+      <ellipse cx="35" cy="13" rx="10" ry="3.5" fill="#C9A227"/>
+      <rect x="19" y="13" width="32" height="5" rx="2" fill="#C9A227"/>
+      <rect x="15" y="18" width="40" height="58" rx="6" fill="#0d2233"/>
+      <rect x="19" y="18" width="32" height="58" rx="4" fill="rgba(255,210,80,.07)"/>
+      {[0,1,2,3].map(i=><line key={i} x1={21+i*10} y1="18" x2={21+i*10} y2="76" stroke="#C9A227" strokeWidth=".7" opacity=".5"/>)}
+      {[0,1,2,3].map(i=><line key={i} x1="15" y1={26+i*15} x2="55" y2={26+i*15} stroke="#C9A227" strokeWidth=".7" opacity=".5"/>)}
+      <ellipse cx="35" cy="47" rx="11" ry="14" fill="rgba(255,220,100,.12)"/>
+      <ellipse cx="35" cy="47" rx="5" ry="7" fill="rgba(255,220,100,.2)"/>
+      <rect x="19" y="76" width="32" height="5" rx="2" fill="#C9A227"/>
+      <ellipse cx="35" cy="84" rx="10" ry="3.5" fill="#C9A227"/>
+      {[-6,0,6].map((dx,i)=><line key={i} x1={35+dx*.7} y1={84} x2={35+dx} y2="98" stroke="#C9A227" strokeWidth="1.3"/>)}
+    </svg>
+  );
+}
+
+// ── Moon SVG ──────────────────────────────────────────
+function Moon({size=120}){
+  return(
+    <svg width={size} height={size} viewBox="0 0 120 120" fill="none">
+      <defs>
+        <radialGradient id="mg" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="rgba(201,162,39,.25)"/>
+          <stop offset="100%" stopColor="transparent"/>
+        </radialGradient>
+        <linearGradient id="ml" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ffe082"/>
+          <stop offset="50%" stopColor="#C9A227"/>
+          <stop offset="100%" stopColor="#7a5a0a"/>
+        </linearGradient>
+      </defs>
+      <circle cx="60" cy="60" r="55" fill="url(#mg)"/>
+      <path d="M60 15 C42 15,28 30,28 52 C28 75,42 90,60 90 C48 82,42 68,42 52 C42 38,48 26,60 15Z" fill="url(#ml)"/>
+      <path d="M60 15 C72 17,82 28,85 42 C88 55,84 68,74 76 C68 82,60 90,60 90 C48 82,42 68,42 52 C42 38,48 26,60 15Z" fill="url(#ml)" opacity=".9"/>
+    </svg>
+  );
+}
+
+// ── Ornament ──────────────────────────────────────────
+function Ornament({size=200,opacity=.1}){
+  return(
+    <svg width={size} height={size} viewBox="0 0 200 200" fill="none" style={{opacity}}>
+      <circle cx="100" cy="100" r="95" stroke="#C9A227" strokeWidth=".8"/>
+      <circle cx="100" cy="100" r="75" stroke="#C9A227" strokeWidth=".5"/>
+      <circle cx="100" cy="100" r="50" stroke="#C9A227" strokeWidth=".5"/>
+      {Array.from({length:8},(_,i)=>{
+        const a=i*Math.PI/4,x1=100+75*Math.cos(a),y1=100+75*Math.sin(a),x2=100+95*Math.cos(a),y2=100+95*Math.sin(a);
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#C9A227" strokeWidth="1.5"/>;
+      })}
+      {Array.from({length:8},(_,i)=>{
+        const a=i*Math.PI/4,x=100+50*Math.cos(a),y=100+50*Math.sin(a);
+        return <circle key={i} cx={x} cy={y} r="4" fill="#C9A227"/>;
+      })}
+      {Array.from({length:4},(_,i)=>{
+        const a=i*Math.PI/2,x1=100+18*Math.cos(a),y1=100+18*Math.sin(a),x2=100+48*Math.cos(a),y2=100+48*Math.sin(a);
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#C9A227" strokeWidth=".7"/>;
+      })}
+      <circle cx="100" cy="100" r="16" stroke="#C9A227" strokeWidth=".8"/>
+      <circle cx="100" cy="100" r="6" fill="#C9A227" opacity=".4"/>
+    </svg>
+  );
+}
+
+// ── Typing Dots ───────────────────────────────────────
+function TypingDots(){
+  return(
+    <div style={{display:"flex",gap:5,alignItems:"center",padding:"4px 0"}}>
+      {[0,1,2].map(i=>(
+        <div key={i} style={{width:7,height:7,borderRadius:"50%",
+          background:"rgba(0,200,200,.75)",
+          animation:`dotPulse 1.4s ${i*.2}s ease-in-out infinite`}}/>
+      ))}
+      <span style={{fontFamily:"'Lora',serif",fontStyle:"italic",fontSize:13,
+        color:"rgba(0,200,200,.4)",marginLeft:6}}>Reflecting for you…</span>
+    </div>
+  );
+}
+
+// ── Message Bubble ────────────────────────────────────
+function Bubble({msg,isNew,onSpeak,isSpeaking}){
+  const isUser=msg.role==="user";
+  return(
+    <div style={{display:"flex",justifyContent:isUser?"flex-end":"flex-start",
+      marginBottom:18,gap:12,
+      animation:isNew?"slideUp .35s ease-out":"none"}}>
+      {!isUser&&(
+        <div style={{width:40,height:40,borderRadius:"50%",flexShrink:0,
+          background:"linear-gradient(135deg,#00bcd4,#005f6e)",
+          border:"2px solid rgba(0,200,200,.35)",
+          display:"flex",alignItems:"center",justifyContent:"center",
+          fontSize:20,boxShadow:"0 0 14px rgba(0,200,200,.25)",marginTop:2}}>🪷</div>
+      )}
+      <div style={{maxWidth:"68%",display:"flex",flexDirection:"column",
+        alignItems:isUser?"flex-end":"flex-start"}}>
+        <div style={{padding:"14px 18px",
+          borderRadius:isUser?"20px 20px 5px 20px":"20px 20px 20px 5px",
+          background:isUser
+            ?"linear-gradient(135deg,rgba(0,96,112,.7),rgba(0,55,75,.5))"
+            :"rgba(255,255,255,.055)",
+          border:isUser
+            ?"1px solid rgba(0,200,200,.28)"
+            :"1px solid rgba(255,255,255,.07)",
+          backdropFilter:"blur(12px)",
+          boxShadow:isUser?"0 4px 22px rgba(0,150,170,.15)":"none"}}>
+          <p style={{margin:0,color:"rgba(215,238,245,.93)",
+            fontFamily:"'Lora',serif",fontSize:15,lineHeight:1.8,
+            whiteSpace:"pre-wrap"}}>{msg.content}</p>
+        </div>
+        {!isUser&&(
+          <button onClick={()=>onSpeak(msg.content)}
+            style={{marginTop:6,background:"none",border:"none",
+              color:isSpeaking?"rgba(0,210,230,.85)":"rgba(0,200,200,.35)",
+              fontFamily:"'Lora',serif",fontSize:12,cursor:"pointer",
+              display:"flex",alignItems:"center",gap:4,padding:"2px 4px",
+              transition:"color .2s"}}>
+            <span>{isSpeaking?"⏹":"🔊"}</span>
+            <span>{isSpeaking?"Stop":"Listen"}</span>
+          </button>
+        )}
+      </div>
+      {isUser&&(
+        <div style={{width:40,height:40,borderRadius:"50%",flexShrink:0,
+          background:"linear-gradient(135deg,#C9A227,#8B6914)",
+          border:"2px solid rgba(201,162,39,.35)",
+          display:"flex",alignItems:"center",justifyContent:"center",
+          fontSize:20,marginTop:2}}>👤</div>
+      )}
+    </div>
+  );
+}
+
+// ── Voice Wave ────────────────────────────────────────
+function VoiceWave({active,color="rgba(0,200,200,.7)"}){
+  return(
+    <div style={{display:"flex",gap:3,alignItems:"center",height:32}}>
+      {[2,4,3,5,2,4,3,5,2,4,3].map((h,i)=>(
+        <div key={i} style={{width:3,borderRadius:2,background:color,minHeight:3,
+          animation:active?`wave ${.5+(i%3)*.15}s ${i*.07}s ease-in-out infinite alternate`:"none"}}/>
+      ))}
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════
+// SPLASH SCREEN
+// ════════════════════════════════════════════════════
+function SplashScreen({onDone}){
+  const [step,setStep]=useState(0);
+  const slides=[
+    {title:"Connect with\nthe Divine",sub:"Receive wisdom from ancient teachings, beautifully adapted for your modern life journey."},
+    {title:"Speak or\nType Freely",sub:"Share your feelings openly — in text or voice. The Oracle listens without judgment, always."},
+    {title:"Begin Your\nJourney",sub:"A calm sanctuary awaits. Your path to clarity, peace, and inner strength starts right here."},
+  ];
+  const next=()=>step<2?setStep(s=>s+1):onDone();
+  return(
+    <div style={{width:"100%",height:"100%",display:"flex",
+      background:"linear-gradient(135deg,#071420 0%,#050f1a 50%,#030912 100%)",
+      position:"relative",overflow:"hidden"}}>
+      <StarField/>
+      <div style={{position:"absolute",bottom:-80,left:-80,pointerEvents:"none",zIndex:1}}><Ornament size={280} opacity={.08}/></div>
+      <div style={{position:"absolute",top:-80,right:-80,pointerEvents:"none",zIndex:1}}><Ornament size={260} opacity={.07}/></div>
+
+      {/* Left visual panel */}
+      <div style={{width:"42%",display:"flex",flexDirection:"column",
+        alignItems:"center",justifyContent:"center",
+        padding:"60px 40px",position:"relative",zIndex:2}}>
+        <div style={{position:"relative",marginBottom:30}}>
+          <div style={{animation:"floatOrb 4s ease-in-out infinite"}}><Moon size={180}/></div>
+          <div style={{position:"absolute",bottom:-15,right:-15,animation:"swingR 3.5s ease-in-out infinite"}}><Lantern size={68}/></div>
+          <div style={{position:"absolute",bottom:-8,left:-20,animation:"swingL 4.5s ease-in-out infinite"}}><Lantern size={52}/></div>
+        </div>
+        <div style={{fontSize:60,marginTop:16,animation:"floatOrb 3s ease-in-out infinite",
+          filter:"drop-shadow(0 0 28px rgba(201,162,39,.5))"}}>📖</div>
+        <div style={{marginTop:28,display:"flex",gap:18,opacity:.5}}>
+          <div style={{animation:"swingL 5s ease-in-out infinite"}}><Lantern size={36}/></div>
+          <div style={{animation:"swingR 4s ease-in-out infinite"}}><Lantern size={44}/></div>
+          <div style={{animation:"swingL 3.8s ease-in-out infinite"}}><Lantern size={36}/></div>
+        </div>
+      </div>
+
+      {/* Right content */}
+      <div style={{flex:1,display:"flex",flexDirection:"column",
+        justifyContent:"center",padding:"60px 80px 60px 20px",zIndex:2}}>
+        <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:20}}>
+          <div style={{width:44,height:44,borderRadius:"50%",
+            background:"linear-gradient(135deg,#00bcd4,#005f6e)",
+            display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,
+            boxShadow:"0 0 18px rgba(0,188,212,.35)"}}>🪷</div>
+          <span style={{fontFamily:"'Cinzel',serif",fontSize:13,letterSpacing:3,fontWeight:700,
+            background:"linear-gradient(135deg,#ffe082,#C9A227)",
+            WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>DIVINE GUIDANCE</span>
+        </div>
+
+        <h1 key={step} style={{fontFamily:"'Cinzel',serif",fontWeight:700,
+          fontSize:"clamp(32px,3.5vw,48px)",lineHeight:1.25,marginBottom:20,
+          background:"linear-gradient(135deg,#ffe082 0%,#C9A227 50%,#ffe082 100%)",
+          backgroundSize:"200%",
+          WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",
+          animation:"shimmer 4s linear infinite,slideUp .4s ease-out",
+          whiteSpace:"pre-line"}}>
+          {slides[step].title}
+        </h1>
+        <p key={`s${step}`} style={{fontFamily:"'Lora',serif",fontStyle:"italic",
+          color:"rgba(160,210,225,.55)",fontSize:17,lineHeight:1.85,
+          marginBottom:44,maxWidth:400,
+          animation:"slideUp .5s .1s ease-out both"}}>
+          {slides[step].sub}
+        </p>
+
+        <div style={{display:"flex",gap:8,marginBottom:44}}>
+          {[0,1,2].map(i=>(
+            <div key={i} style={{height:4,borderRadius:2,
+              background:i===step?"#00bcd4":"rgba(255,255,255,.15)",
+              width:i===step?36:14,transition:"all .35s ease"}}/>
+          ))}
+        </div>
+
+        <div style={{display:"flex",gap:18,alignItems:"center"}}>
+          <button onClick={next}
+            style={{padding:"15px 42px",
+              background:"linear-gradient(135deg,#00bcd4,#006070)",
+              border:"none",borderRadius:50,
+              fontFamily:"'Cinzel',serif",fontSize:13,letterSpacing:2.5,
+              color:"#fff",
+              animation:"glowBtn 2s ease-in-out infinite"}}>
+            {step===2?"ENTER SANCTUARY →":"CONTINUE →"}
+          </button>
+          {step<2&&(
+            <button onClick={onDone}
+              style={{background:"none",border:"none",
+                fontFamily:"'Lora',serif",fontStyle:"italic",
+                color:"rgba(140,180,195,.35)",fontSize:14}}>
+              Skip
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════
+// LOGIN SCREEN
+// ════════════════════════════════════════════════════
+function LoginScreen({onLogin}){
+  const [name,setName]=useState("");
+  const [focused,setFocused]=useState(false);
+  const submit=()=>name.trim()&&onLogin(name.trim());
+  return(
+    <div style={{width:"100%",height:"100%",display:"flex",
+      background:"linear-gradient(135deg,#071420 0%,#050f1a 50%,#030912 100%)",
+      position:"relative",overflow:"hidden"}}>
+      <StarField/>
+      <div style={{position:"absolute",top:-60,right:-60,pointerEvents:"none",zIndex:1}}><Ornament size={320} opacity={.08}/></div>
+      <div style={{position:"absolute",bottom:-70,left:-70,pointerEvents:"none",zIndex:1}}><Ornament size={280} opacity={.06}/></div>
+
+      {/* Top lanterns */}
+      <div style={{position:"absolute",top:0,left:"30%",zIndex:3,animation:"swingL 4s ease-in-out infinite"}}><Lantern size={58}/></div>
+      <div style={{position:"absolute",top:0,left:"50%",zIndex:3,animation:"swingR 3.5s ease-in-out infinite"}}><Lantern size={72}/></div>
+      <div style={{position:"absolute",top:0,right:"28%",zIndex:3,animation:"swingL 5s ease-in-out infinite",opacity:.7}}><Lantern size={50}/></div>
+
+      <div style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"center",zIndex:5,padding:"20px"}}>
+        <div style={{width:"100%",maxWidth:500,animation:"scaleIn .5s ease-out"}}>
+          {/* Logo */}
+          <div style={{textAlign:"center",marginBottom:36}}>
+            <div style={{fontSize:64,animation:"floatOrb 4s ease-in-out infinite",display:"inline-block",
+              filter:"drop-shadow(0 0 30px rgba(201,162,39,.45))"}}>🪷</div>
+            <h1 style={{fontFamily:"'Cinzel',serif",fontWeight:700,fontSize:32,letterSpacing:3,
+              marginTop:14,marginBottom:8,
+              background:"linear-gradient(135deg,#ffe082,#C9A227)",
+              WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>DIVINE GUIDANCE</h1>
+            <p style={{fontFamily:"'Lora',serif",fontStyle:"italic",
+              color:"rgba(140,195,215,.4)",fontSize:14}}>A calm space for the seeking soul</p>
+          </div>
+
+          {/* Card */}
+          <div style={{background:"rgba(255,255,255,.04)",
+            border:"1px solid rgba(0,200,200,.12)",
+            borderRadius:24,padding:"38px 44px",
+            backdropFilter:"blur(18px)",
+            boxShadow:"0 30px 80px rgba(0,0,0,.5)"}}>
+            <p style={{fontFamily:"'Cinzel',serif",color:"rgba(0,200,200,.45)",
+              fontSize:10.5,letterSpacing:3,textTransform:"uppercase",
+              textAlign:"center",marginBottom:28}}>Begin Your Journey</p>
+
+            <label style={{fontFamily:"'Lora',serif",fontSize:13,
+              color:"rgba(0,200,200,.5)",letterSpacing:1,
+              display:"block",marginBottom:10}}>Your Name</label>
+            <div style={{display:"flex",alignItems:"center",gap:12,
+              background:"rgba(255,255,255,.04)",
+              border:`1.5px solid ${focused?"rgba(0,200,200,.5)":"rgba(255,255,255,.1)"}`,
+              borderRadius:14,padding:"14px 18px",marginBottom:30,
+              transition:"all .25s",
+              boxShadow:focused?"0 0 22px rgba(0,188,212,.12)":"none"}}>
+              <span style={{fontSize:20}}>👤</span>
+              <input value={name} onChange={e=>setName(e.target.value)}
+                onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
+                onKeyDown={e=>e.key==="Enter"&&submit()}
+                placeholder="Enter your name, dear soul…"
+                style={{flex:1,background:"transparent",border:"none",outline:"none",
+                  color:"rgba(215,238,245,.92)",fontFamily:"'Lora',serif",
+                  fontSize:16,caretColor:"#00bcd4"}}/>
+            </div>
+
+            <button onClick={submit}
+              className={name.trim()?"send-btn":""}
+              style={{width:"100%",padding:"15px",
+                background:name.trim()
+                  ?"linear-gradient(135deg,#00bcd4,#006070)"
+                  :"rgba(255,255,255,.05)",
+                border:`1px solid ${name.trim()?"rgba(0,200,200,.45)":"rgba(255,255,255,.07)"}`,
+                borderRadius:14,
+                fontFamily:"'Cinzel',serif",fontSize:13,letterSpacing:2.5,
+                color:name.trim()?"#fff":"rgba(255,255,255,.2)",
+                cursor:name.trim()?"pointer":"not-allowed",
+                transition:"all .3s",
+                boxShadow:name.trim()?"0 0 28px rgba(0,188,212,.3)":"none"}}>
+              ENTER THE SANCTUARY
+            </button>
+            <p style={{textAlign:"center",marginTop:18,
+              fontFamily:"'Lora',serif",fontStyle:"italic",
+              color:"rgba(120,170,185,.28)",fontSize:12}}>No account needed · Just your presence</p>
+          </div>
+
+          <p style={{textAlign:"center",marginTop:24,
+            fontFamily:"'Lora',serif",fontStyle:"italic",
+            color:"rgba(201,162,39,.3)",fontSize:13,lineHeight:1.7,padding:"0 20px"}}>
+            "{QUOTES[0]}"
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════
+// MAIN APP
+// ════════════════════════════════════════════════════
+function MainApp({userName,onLogout}){
+  const [messages,setMessages]=useState([]);
+  const [input,setInput]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState(null);
+  const [newIdx,setNewIdx]=useState(-1);
+  const [voiceMode,setVoiceMode]=useState(false);
+  const [listening,setListening]=useState(false);
+  const [speaking,setSpeaking]=useState(false);
+  const [transcript,setTranscript]=useState("");
+  const [lastReply,setLastReply]=useState("");
+  const [vsupported,setVsupported]=useState(false);
+  const [sidebarOpen,setSidebarOpen]=useState(true);
+  const [activeNav,setActiveNav]=useState("chat");
+  const [quoteIdx]=useState(Math.floor(Math.random()*QUOTES.length));
+
+  const endRef=useRef(null);
+  const synth=useRef(window.speechSynthesis);
+  const recog=useRef(null);
+  const taRef=useRef(null);
+
+  useEffect(()=>{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(SR&&window.speechSynthesis){setVsupported(true);}
+    if(synth.current){synth.current.getVoices();window.speechSynthesis.onvoiceschanged=()=>synth.current&&synth.current.getVoices();}
+  },[]);
+  useEffect(()=>{endRef.current&&endRef.current.scrollIntoView({behavior:"smooth"});},[messages,loading]);
+
+  const stopSpeak=useCallback(()=>{if(synth.current)synth.current.cancel();setSpeaking(false);},[]);
+
+  const speakText=useCallback((text)=>{
+    if(!synth.current)return;
+    if(speaking){stopSpeak();return;}
+    const clean=text.replace(/[\u{1F300}-\u{1FFFF}]/gu,"").replace(/[✦◎🪷📖]/g,"").trim();
+    const u=new SpeechSynthesisUtterance(clean);
+    const vs=synth.current.getVoices();
+    const v=vs.find(v=>v.name.includes("Samantha")||v.name.includes("Karen")||(v.lang.startsWith("en")&&v.name.toLowerCase().includes("female")))||vs.find(v=>v.lang.startsWith("en"))||vs[0];
+    if(v)u.voice=v;
+    u.rate=.88;u.pitch=.95;
+    u.onstart=()=>setSpeaking(true);
+    u.onend=()=>setSpeaking(false);
+    u.onerror=()=>setSpeaking(false);
+    synth.current.speak(u);
+  },[speaking,stopSpeak]);
+
+  const startListen=useCallback(()=>{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR)return;
+    stopSpeak();
+    const r=new SR();
+    r.lang="en-US";r.interimResults=true;r.continuous=false;
+    recog.current=r;
+    r.onstart=()=>{setListening(true);setTranscript("");};
+    r.onresult=e=>{const t=Array.from(e.results).map(r=>r[0].transcript).join("");setTranscript(t);};
+    r.onerror=()=>{setListening(false);setTranscript("");};
+    r.onend=()=>{
+      setListening(false);
+      setTranscript(prev=>{
+        const t=prev.trim();
+        if(t)sendMsg(t);
+        return "";
+      });
+    };
+    r.start();
+  },[stopSpeak]);
+
+  const stopListen=()=>recog.current&&recog.current.stop();
+
+  const sendMsg=async(textArg)=>{
+    const t=(typeof textArg==="string"?textArg:input).trim();
+    if(!t||loading)return;
+    setInput("");setTranscript("");setError(null);
+    const userMsg={role:"user",content:t};
+    const updated=[...messages,userMsg];
+    setMessages(updated);setNewIdx(updated.length-1);setLoading(true);
+    try{
+      const res=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:SYSTEM_PROMPT,messages:updated})
+      });
+      if(!res.ok)throw new Error();
+      const data=await res.json();
+      const reply=(data.content||[]).map(b=>b.text||"").join("")||"…";
+      setMessages(prev=>{const n=[...prev,{role:"assistant",content:reply}];setNewIdx(n.length-1);return n;});
+      setLastReply(reply);
+      if(voiceMode)setTimeout(()=>speakText(reply),400);
+    }catch{setError("Connection interrupted. Take a breath and try again.");}
+    finally{setLoading(false);}
+  };
+
+  const handleKey=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMsg();}};
+  const isEmpty=messages.length===0;
+  const speakingMsg=speaking?messages.slice().reverse().find(m=>m.role==="assistant"):null;
+  const initials=userName.split(" ").map(w=>w[0]||"").join("").toUpperCase().slice(0,2)||"U";
+
+  const NAV=[
+    {key:"chat",icon:"💬",label:"Guidance"},
+    {key:"daily",icon:"🌅",label:"Daily"},
+    {key:"topics",icon:"📿",label:"Topics"},
+    {key:"reflect",icon:"🧘",label:"Reflect"},
+    {key:"history",icon:"📜",label:"History"},
+  ];
+
+  return(
+    <div style={{width:"100%",height:"100%",display:"flex",
+      background:"linear-gradient(135deg,#071420 0%,#050f1a 60%,#030912 100%)",
+      position:"relative",overflow:"hidden"}}>
+      <StarField/>
+      <div style={{position:"absolute",top:-100,right:-100,pointerEvents:"none",zIndex:1}}><Ornament size={350} opacity={.05}/></div>
+      <div style={{position:"absolute",bottom:-100,left:-100,pointerEvents:"none",zIndex:1}}><Ornament size={300} opacity={.04}/></div>
+
+      {/* ─── SIDEBAR ─── */}
+      <div style={{
+        width:sidebarOpen?260:70,flexShrink:0,
+        background:"rgba(3,9,18,.88)",backdropFilter:"blur(20px)",
+        borderRight:"1px solid rgba(0,200,200,.08)",
+        display:"flex",flexDirection:"column",
+        transition:"width .3s ease",overflow:"hidden",
+        zIndex:20,position:"relative",
+      }}>
+        {/* Header */}
+        <div style={{padding:"22px 16px 18px",borderBottom:"1px solid rgba(0,200,200,.07)",flexShrink:0}}>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <div style={{width:42,height:42,borderRadius:12,flexShrink:0,
+              background:"linear-gradient(135deg,#00bcd4,#005f6e)",
+              display:"flex",alignItems:"center",justifyContent:"center",
+              fontSize:22,boxShadow:"0 0 15px rgba(0,188,212,.3)"}}>🪷</div>
+            {sidebarOpen&&(
+              <div style={{overflow:"hidden"}}>
+                <div style={{fontFamily:"'Cinzel',serif",fontSize:11,letterSpacing:2,fontWeight:700,
+                  background:"linear-gradient(135deg,#ffe082,#C9A227)",
+                  WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",
+                  whiteSpace:"nowrap"}}>DIVINE GUIDANCE</div>
+                <div style={{fontFamily:"'Lora',serif",fontSize:10,
+                  color:"rgba(0,200,200,.35)",marginTop:2,whiteSpace:"nowrap"}}>Spiritual Companion</div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Nav */}
+        <div style={{flex:1,padding:"14px 8px",overflowY:"auto"}}>
+          {NAV.map(n=>(
+            <button key={n.key} onClick={()=>setActiveNav(n.key)}
+              className="nav-btn"
+              style={{width:"100%",display:"flex",alignItems:"center",
+                gap:14,padding:"12px 12px",borderRadius:12,border:"none",
+                marginBottom:4,transition:"all .2s",
+                background:activeNav===n.key?"rgba(0,200,200,.12)":"transparent",
+                position:"relative"}}>
+              {activeNav===n.key&&(
+                <div style={{position:"absolute",left:0,top:"20%",
+                  height:"60%",width:3,borderRadius:2,
+                  background:"linear-gradient(to bottom,#00bcd4,#006070)"}}/>
+              )}
+              <span style={{fontSize:18,flexShrink:0}}>{n.icon}</span>
+              {sidebarOpen&&(
+                <span style={{fontFamily:"'Cinzel',serif",fontSize:11,letterSpacing:1,
+                  color:activeNav===n.key?"rgba(0,220,240,.9)":"rgba(120,165,180,.45)",
+                  whiteSpace:"nowrap"}}>{n.label}</span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Daily quote */}
+        {sidebarOpen&&(
+          <div style={{margin:"0 10px 14px",padding:"14px",
+            background:"rgba(201,162,39,.06)",
+            border:"1px solid rgba(201,162,39,.12)",borderRadius:14}}>
+            <p style={{fontFamily:"'Cinzel',serif",fontSize:9,letterSpacing:2,
+              color:"rgba(201,162,39,.4)",marginBottom:8,textTransform:"uppercase"}}>Daily Wisdom</p>
+            <p style={{fontFamily:"'Lora',serif",fontStyle:"italic",
+              color:"rgba(201,162,39,.5)",fontSize:12,lineHeight:1.65}}>"{QUOTES[quoteIdx]}"</p>
+          </div>
+        )}
+
+        {/* Profile */}
+        <div style={{padding:"14px 12px",borderTop:"1px solid rgba(0,200,200,.07)",flexShrink:0}}>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <div style={{width:38,height:38,borderRadius:"50%",flexShrink:0,
+              background:"linear-gradient(135deg,#C9A227,#8B6914)",
+              display:"flex",alignItems:"center",justifyContent:"center",
+              fontFamily:"'Cinzel',serif",fontSize:13,color:"#fff",fontWeight:700}}>{initials}</div>
+            {sidebarOpen&&(
+              <div style={{flex:1,overflow:"hidden"}}>
+                <div style={{fontFamily:"'Cinzel',serif",fontSize:11,
+                  color:"rgba(200,225,235,.7)",whiteSpace:"nowrap",
+                  overflow:"hidden",textOverflow:"ellipsis"}}>{userName}</div>
+                <button onClick={onLogout}
+                  style={{background:"none",border:"none",padding:0,
+                    fontFamily:"'Lora',serif",fontStyle:"italic",
+                    fontSize:10.5,color:"rgba(0,200,200,.3)",cursor:"pointer"}}>Sign out</button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Toggle */}
+        <button onClick={()=>setSidebarOpen(v=>!v)}
+          style={{position:"absolute",top:"50%",right:-13,transform:"translateY(-50%)",
+            width:26,height:52,borderRadius:8,
+            background:"rgba(0,200,200,.1)",
+            border:"1px solid rgba(0,200,200,.18)",
+            color:"rgba(0,200,200,.6)",fontSize:12,
+            display:"flex",alignItems:"center",justifyContent:"center",
+            zIndex:30}}>
+          {sidebarOpen?"◂":"▸"}
+        </button>
+      </div>
+
+      {/* ─── MAIN CONTENT ─── */}
+      <div style={{flex:1,display:"flex",flexDirection:"column",minWidth:0,position:"relative",zIndex:5}}>
+        {/* Top bar */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
+          padding:"16px 28px",flexShrink:0,
+          background:"rgba(3,9,18,.65)",backdropFilter:"blur(14px)",
+          borderBottom:"1px solid rgba(0,200,200,.07)"}}>
+          <div>
+            <h2 style={{fontFamily:"'Cinzel',serif",fontSize:16,fontWeight:700,
+              color:"rgba(200,228,238,.85)",letterSpacing:1,marginBottom:3}}>
+              {(NAV.find(n=>n.key===activeNav)||{icon:"💬"}).icon}{" "}
+              {(NAV.find(n=>n.key===activeNav)||{label:"Guidance"}).label}
+            </h2>
+            <p style={{fontFamily:"'Lora',serif",fontStyle:"italic",
+              fontSize:12,color:"rgba(0,200,200,.3)"}}>Peace be with you, {userName}</p>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            {vsupported&&(
+              <div style={{display:"flex",background:"rgba(255,255,255,.04)",
+                border:"1px solid rgba(0,200,200,.1)",borderRadius:30,padding:3}}>
+                {[["⌨️","Text",false],["🎙️","Voice",true]].map(([icon,label,isV])=>(
+                  <button key={label}
+                    onClick={()=>{stopSpeak();if(listening)stopListen();setVoiceMode(isV);}}
+                    style={{padding:"6px 18px",borderRadius:28,border:"none",
+                      background:voiceMode===isV?"rgba(0,200,200,.18)":"transparent",
+                      color:voiceMode===isV?"rgba(0,220,240,.9)":"rgba(110,150,165,.4)",
+                      fontFamily:"'Cinzel',serif",fontSize:10.5,letterSpacing:1,
+                      cursor:"pointer",transition:"all .2s",
+                      display:"flex",alignItems:"center",gap:5}}>
+                    <span>{icon}</span>{label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {speaking&&(
+              <button onClick={stopSpeak}
+                style={{padding:"6px 14px",
+                  background:"rgba(255,80,80,.12)",
+                  border:"1px solid rgba(255,80,80,.25)",
+                  borderRadius:20,color:"rgba(255,140,120,.8)",
+                  fontFamily:"'Lora',serif",fontSize:12,cursor:"pointer",
+                  display:"flex",alignItems:"center",gap:5}}>
+                ⏹ Stop
+              </button>
+            )}
+            <button style={{width:38,height:38,borderRadius:"50%",
+              background:"rgba(255,255,255,.05)",
+              border:"1px solid rgba(255,255,255,.08)",
+              color:"rgba(175,215,230,.55)",fontSize:17,
+              display:"flex",alignItems:"center",justifyContent:"center"}}>🔔</button>
+          </div>
+        </div>
+
+        {/* ─── VOICE MODE ─── */}
+        {voiceMode?(
+          <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",
+            padding:"40px",animation:"slideUp .4s ease-out"}}>
+            <div style={{display:"flex",flexDirection:"column",alignItems:"center",
+              gap:28,maxWidth:520,width:"100%"}}>
+              <div style={{fontFamily:"'Cinzel',serif",fontSize:12,letterSpacing:4,
+                textTransform:"uppercase",transition:"color .4s",
+                color:listening?"rgba(100,200,255,.8)":speaking?"rgba(0,220,240,.75)":loading?"rgba(201,162,39,.6)":"rgba(80,135,155,.4)"}}>
+                {listening?"Listening…":speaking?"Speaking to you…":loading?"Reflecting…":"Tap the lotus to speak"}
+              </div>
+
+              {/* Orb */}
+              <div style={{position:"relative",width:144,height:144}}>
+                <div style={{position:"absolute",inset:-20,borderRadius:"50%",
+                  background:`radial-gradient(circle,rgba(${listening?"100,200,255":"0,188,212"},.2) 0%,transparent 70%)`,
+                  animation:listening?"listenGlow .7s ease-in-out infinite":speaking?"speakPulse 1s ease-in-out infinite":"breathe 3s ease-in-out infinite"}}/>
+                <div style={{width:144,height:144,borderRadius:"50%",
+                  background:"radial-gradient(circle at 38% 32%,#e0f7fa,#00bcd4 45%,#005f6e 100%)",
+                  boxShadow:listening
+                    ?"0 0 50px rgba(100,200,255,.5),0 0 90px rgba(0,200,255,.18)"
+                    :speaking
+                      ?"0 0 40px rgba(0,200,200,.65),0 0 70px rgba(0,160,180,.22)"
+                      :"0 0 25px rgba(0,188,212,.28)",
+                  display:"flex",alignItems:"center",justifyContent:"center",
+                  fontSize:62,animation:"floatOrb 4s ease-in-out infinite",transition:"all .4s"}}>🪷</div>
+                {(listening||speaking)&&[0,1,2].map(i=>(
+                  <div key={i} style={{position:"absolute",
+                    inset:-8-i*12,borderRadius:"50%",
+                    border:`1px solid rgba(${listening?"100,200,255":"0,200,200"},${.5-i*.14})`,
+                    animation:`ripple ${listening?1:1.4}s ${i*.35}s ease-out infinite`}}/>
+                ))}
+              </div>
+
+              <VoiceWave active={listening||speaking}
+                color={listening?"rgba(100,200,255,.7)":"rgba(0,200,200,.75)"}/>
+
+              <div style={{minHeight:70,textAlign:"center",maxWidth:420}}>
+                {listening&&transcript&&(
+                  <p style={{fontFamily:"'Lora',serif",fontStyle:"italic",
+                    color:"rgba(180,220,235,.85)",fontSize:16,lineHeight:1.75}}>
+                    "{transcript}"
+                  </p>
+                )}
+                {loading&&(
+                  <div style={{display:"flex",justifyContent:"center"}}><TypingDots/></div>
+                )}
+                {!listening&&!speaking&&!loading&&lastReply&&(
+                  <p style={{fontFamily:"'Lora',serif",fontStyle:"italic",
+                    color:"rgba(110,160,175,.35)",fontSize:14,lineHeight:1.7}}>
+                    {lastReply.slice(0,120)}{lastReply.length>120?"…":""}
+                  </p>
+                )}
+              </div>
+
+              <button onClick={listening?stopListen:startListen} disabled={loading}
+                style={{width:90,height:90,borderRadius:"50%",
+                  border:`2px solid ${listening?"rgba(255,100,100,.5)":"rgba(0,200,200,.4)"}`,
+                  background:listening
+                    ?"radial-gradient(circle,rgba(255,80,80,.3),rgba(170,20,20,.15))"
+                    :"radial-gradient(circle,rgba(0,188,212,.25),rgba(0,90,110,.1))",
+                  boxShadow:listening
+                    ?"0 0 35px rgba(255,80,80,.28)"
+                    :"0 0 28px rgba(0,188,212,.22)",
+                  cursor:loading?"not-allowed":"pointer",
+                  fontSize:40,display:"flex",alignItems:"center",justifyContent:"center",
+                  transition:"all .3s",
+                  animation:listening?"micPulse 1s ease-in-out infinite":"none",
+                  position:"relative"}}>
+                {listening?"⏹":"🎙️"}
+                {listening&&[0,1].map(i=>(
+                  <div key={i} style={{position:"absolute",
+                    inset:-8-i*10,borderRadius:"50%",
+                    border:"1px solid rgba(255,100,100,.28)",
+                    animation:`listenRing 1.2s ${i*.4}s ease-out infinite`}}/>
+                ))}
+              </button>
+              <p style={{fontFamily:"'Lora',serif",fontStyle:"italic",
+                color:"rgba(110,150,165,.3)",fontSize:13}}>
+                {listening?"Tap to stop — your words will be sent":"Speak your heart; the Oracle listens"}
+              </p>
+            </div>
+          </div>
+        ):(
+          /* ─── TEXT CHAT ─── */
+          <>
+            {isEmpty&&(
+              <div style={{padding:"22px 28px 0",flexShrink:0}}>
+                {/* Hero Banner */}
+                <div style={{borderRadius:20,padding:"24px 28px",
+                  background:"linear-gradient(135deg,rgba(0,55,75,.75),rgba(0,28,48,.55))",
+                  border:"1px solid rgba(0,200,200,.14)",
+                  display:"flex",justifyContent:"space-between",alignItems:"center",
+                  marginBottom:22,boxShadow:"0 8px 40px rgba(0,0,0,.3)",
+                  position:"relative",overflow:"hidden"}}>
+                  <div style={{position:"absolute",right:30,top:"10%",opacity:.07,pointerEvents:"none"}}>
+                    <Ornament size={160}/>
+                  </div>
+                  <div style={{zIndex:1}}>
+                    <p style={{fontFamily:"'Cinzel',serif",fontSize:10,letterSpacing:3,
+                      color:"rgba(0,200,200,.5)",textTransform:"uppercase",marginBottom:10}}>
+                      Welcome back, {userName}
+                    </p>
+                    <h2 style={{fontFamily:"'Cinzel',serif",fontWeight:700,fontSize:22,
+                      color:"#ffe082",marginBottom:10,lineHeight:1.3}}>
+                      Start Your Spiritual<br/>Guidance Today
+                    </h2>
+                    <p style={{fontFamily:"'Lora',serif",fontStyle:"italic",
+                      color:"rgba(150,210,225,.5)",fontSize:13,marginBottom:18}}>
+                      Find clarity, peace, and direction within
+                    </p>
+                    <button onClick={()=>sendMsg("Give me today's daily spiritual guidance")}
+                      style={{padding:"11px 24px",
+                        background:"linear-gradient(135deg,#00bcd4,#006070)",
+                        border:"none",borderRadius:50,
+                        fontFamily:"'Cinzel',serif",fontSize:11,letterSpacing:1.5,
+                        color:"#fff",boxShadow:"0 0 20px rgba(0,188,212,.3)"}}>
+                      Get Started Now →
+                    </button>
+                  </div>
+                  <div style={{flexShrink:0,display:"flex",gap:16,alignItems:"flex-end",zIndex:1}}>
+                    <div style={{animation:"swingL 4s ease-in-out infinite"}}><Lantern size={55}/></div>
+                    <div style={{animation:"swingR 3.5s ease-in-out infinite"}}><Lantern size={70}/></div>
+                  </div>
+                </div>
+
+                {/* Topics */}
+                <div style={{marginBottom:4}}>
+                  <div style={{display:"flex",justifyContent:"space-between",
+                    alignItems:"center",marginBottom:14}}>
+                    <span style={{fontFamily:"'Cinzel',serif",fontSize:11,letterSpacing:2,
+                      color:"rgba(170,210,225,.5)"}}>GUIDANCE TOPICS</span>
+                    <span style={{fontFamily:"'Lora',serif",fontSize:12,
+                      color:"rgba(0,200,200,.35)",cursor:"pointer"}}>See all</span>
+                  </div>
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10}}>
+                    {TOPICS.map((t,i)=>(
+                      <button key={i} onClick={()=>sendMsg(t.q)}
+                        className="topic-btn"
+                        style={{background:"rgba(255,255,255,.04)",
+                          border:"1px solid rgba(0,200,200,.1)",
+                          borderRadius:16,padding:"18px 10px",
+                          cursor:"pointer",transition:"all .2s",
+                          display:"flex",flexDirection:"column",
+                          alignItems:"center",gap:8,
+                          animation:`slideUp ${.3+i*.05}s ease-out`}}>
+                        <span style={{fontSize:26}}>{t.icon}</span>
+                        <span style={{fontFamily:"'Cinzel',serif",fontSize:10,
+                          letterSpacing:.5,color:"rgba(165,210,225,.6)",
+                          textAlign:"center",lineHeight:1.35}}>{t.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Messages */}
+            <div style={{flex:1,overflowY:"auto",padding:"20px 28px"}}>
+              {messages.map((msg,i)=>(
+                <Bubble key={i} msg={msg} isNew={i===newIdx}
+                  onSpeak={speakText}
+                  isSpeaking={speakingMsg&&speakingMsg.content===msg.content}/>
+              ))}
+              {loading&&(
+                <div style={{display:"flex",gap:12,marginBottom:18,
+                  animation:"slideUp .3s ease-out"}}>
+                  <div style={{width:40,height:40,borderRadius:"50%",
+                    background:"linear-gradient(135deg,#00bcd4,#005f6e)",
+                    border:"2px solid rgba(0,200,200,.35)",
+                    display:"flex",alignItems:"center",justifyContent:"center",
+                    fontSize:20,animation:"breathe 1.5s ease-in-out infinite"}}>🪷</div>
+                  <div style={{padding:"13px 18px",
+                    borderRadius:"20px 20px 20px 5px",
+                    background:"rgba(255,255,255,.05)",
+                    border:"1px solid rgba(255,255,255,.07)"}}>
+                    <TypingDots/>
+                  </div>
+                </div>
+              )}
+              {error&&(
+                <div style={{textAlign:"center",padding:"12px 18px",marginBottom:14,
+                  background:"rgba(160,40,40,.1)",
+                  border:"1px solid rgba(200,60,60,.18)",borderRadius:12,
+                  color:"rgba(255,140,120,.8)",fontFamily:"'Lora',serif",
+                  fontSize:13,fontStyle:"italic"}}>⚠ {error}</div>
+              )}
+              <div ref={endRef}/>
+            </div>
+
+            {/* Input */}
+            <div style={{padding:"14px 28px 20px",flexShrink:0,
+              background:"rgba(3,9,18,.65)",backdropFilter:"blur(14px)",
+              borderTop:"1px solid rgba(0,200,200,.07)"}}>
+              <div style={{display:"flex",alignItems:"flex-end",gap:10,
+                background:"rgba(255,255,255,.04)",
+                border:"1px solid rgba(0,200,200,.14)",
+                borderRadius:16,padding:"12px 16px",maxWidth:900}}>
+                {vsupported&&(
+                  <button onClick={startListen} title="Click to speak"
+                    style={{width:40,height:40,borderRadius:"50%",flexShrink:0,
+                      background:"rgba(0,200,200,.07)",
+                      border:"1px solid rgba(0,200,200,.18)",
+                      color:"rgba(0,200,200,.55)",fontSize:18,
+                      display:"flex",alignItems:"center",justifyContent:"center"}}>🎙️</button>
+                )}
+                <textarea ref={taRef} value={input}
+                  onChange={e=>setInput(e.target.value)}
+                  onKeyDown={handleKey}
+                  onInput={e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,120)+"px";}}
+                  placeholder="Share what's on your mind…"
+                  rows={1}
+                  style={{flex:1,background:"transparent",border:"none",outline:"none",
+                    color:"rgba(212,238,248,.92)",fontFamily:"'Lora',serif",
+                    fontSize:15.5,lineHeight:1.65,maxHeight:120,overflow:"auto",
+                    caretColor:"#00bcd4"}}/>
+                <button onClick={()=>sendMsg()}
+                  disabled={!input.trim()||loading}
+                  className="send-btn"
+                  style={{width:44,height:44,borderRadius:"50%",flexShrink:0,
+                    background:input.trim()&&!loading
+                      ?"linear-gradient(135deg,#00bcd4,#006070)"
+                      :"rgba(255,255,255,.05)",
+                    border:`1px solid ${input.trim()&&!loading?"rgba(0,200,200,.4)":"rgba(255,255,255,.07)"}`,
+                    color:input.trim()&&!loading?"#fff":"rgba(255,255,255,.18)",
+                    fontSize:19,
+                    display:"flex",alignItems:"center",justifyContent:"center",
+                    transition:"all .2s",
+                    boxShadow:input.trim()&&!loading?"0 0 18px rgba(0,188,212,.28)":"none"}}>→</button>
+              </div>
+              <p style={{marginTop:8,fontFamily:"'Lora',serif",fontStyle:"italic",
+                color:"rgba(90,135,150,.3)",fontSize:11.5}}>
+                Press Enter to send · Shift+Enter for new line
+                {vsupported?" · 🎙️ to speak · or switch to Voice Mode above":""}
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════
+// ROOT
+// ════════════════════════════════════════════════════
+function App(){
+  const [screen,setScreen]=useState("splash");
+  const [userName,setUserName]=useState("");
+  return(
+    <div style={{width:"100vw",height:"100vh",overflow:"hidden"}}>
+      {screen==="splash"&&<SplashScreen onDone={()=>setScreen("login")}/>}
+      {screen==="login"&&<LoginScreen onLogin={n=>{setUserName(n);setScreen("app");}}/>}
+      {screen==="app"&&<MainApp userName={userName} onLogout={()=>{setScreen("login");setUserName("");}}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
